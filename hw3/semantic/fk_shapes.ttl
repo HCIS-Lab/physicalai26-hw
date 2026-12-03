@@ -1,0 +1,80 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix hw3:  <http://taica.course/hw3/ontology#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix soma: <http://www.ease-crc.org/ont/SOMA.owl#> .
+@prefix cora: <http://purl.org/ieee1872-owl/cora-bare#> .
+
+# =============================================================================================
+# Task 1 (FK) -- find the mistakes in the GIVEN robot description with SHACL.
+#
+# The data graph = robot_description.ttl  +  output/Grounded.ttl  +  ontology, all merged:
+#   * nodes with hw3:producedBy "description"  -> the given description (may contain mistakes)
+#   * nodes with hw3:producedBy "simulator"    -> what the simulator / course constants say
+#   (the joints of a robot are reached through hw3:hasJoint; the same joint in both graphs has the
+#    same hw3:jointIndex; the base frame is hw3:hasBaseFrame / hw3:hasPositionComponent)
+# Generate the grounded graph with:   python semantic/ground_robot.py
+# Test your shapes with:              pixi run fk-diag
+#
+# Rules: a violation must be reported ONLY for a node of the DESCRIPTION; sh:message must begin
+# with the given prefix; the focus node ($this) is stated in each TODO.
+# =============================================================================================
+hw3:FKPrefixes sh:declare
+    [ sh:prefix "hw3" ;  sh:namespace "http://taica.course/hw3/ontology#"^^xsd:anyURI ] ,
+    [ sh:prefix "soma" ; sh:namespace "http://www.ease-crc.org/ont/SOMA.owl#"^^xsd:anyURI ] ,
+    [ sh:prefix "cora" ; sh:namespace "http://purl.org/ieee1872-owl/cora-bare#"^^xsd:anyURI ] .
+
+# ---- WORKED EXAMPLE (SHACL-SPARQL): description vs simulator, one number -----------------------
+# Flags a described joint whose child link name differs from the simulator's joint with the same index.
+# (Nothing is wrong here, so it flags nothing -- read it, then reuse the same pattern.)
+hw3:ChildLinkExampleShape a sh:NodeShape ;
+    sh:targetClass soma:Joint ;
+    sh:sparql [
+        sh:message "EXAMPLE_CHILD_LINK: the described child link differs from the simulator" ;
+        sh:prefixes hw3:FKPrefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hw3:jointIndex ?i ; hw3:hasChildLink ?c .
+                ?r hw3:hasJoint $this ; hw3:producedBy "description" .
+                ?o hw3:jointIndex ?i ; hw3:hasChildLink ?sc .
+                ?sr hw3:hasJoint ?o ; hw3:producedBy "simulator" .
+                FILTER (?c != ?sc)
+            }
+        """ ;
+    ] .
+
+# ---- WORKED EXAMPLE (SHACL-core): internal consistency, no simulator needed --------------------
+hw3:DoFExampleShape a sh:NodeShape ;
+    sh:targetClass cora:Robot ;
+    sh:property [
+        sh:path hw3:hasJoint ;
+        sh:minCount 6 ; sh:maxCount 6 ;
+        sh:message "EXAMPLE_DOF: a 6-DoF arm must list exactly six joints" ;
+    ] .
+
+# ---- STUDENT TODO 1: D-H parameters ------------------------------------------------------------
+# Target: soma:Joint (the ontology makes Revolute / Prismatic joints soma:Joints).
+# Flag ($this = the DESCRIBED joint) every joint for which at least one of hw3:dh_a, hw3:dh_d,
+# hw3:dh_alpha differs from the simulator's joint with the same hw3:jointIndex by more than 0.001.
+# sh:message must begin with "DH_MISMATCH:".
+
+
+# ---- STUDENT TODO 2: base frame ----------------------------------------------------------------
+# Target: cora:Robot.  Flag ($this = the DESCRIBED robot) when its base frame position
+# (hw3:hasBaseFrame / hw3:hasPositionComponent -> hw3:hasPositionX, Y, Z) differs from the simulator
+# robot's base position in any coordinate by more than 0.001.
+# sh:message must begin with "BASE_MISMATCH:".
+
+
+# ---- STUDENT TODO 3: kinematic chain (internal consistency, no simulator needed) ---------------
+# Target: soma:Joint.  Joint i's parent link must be joint (i-1)'s child link. Flag ($this = the
+# DESCRIBED joint i) for every joint i >= 2 where hw3:hasParentLink differs from the hw3:hasChildLink
+# of the joint with hw3:jointIndex i-1 of the same described robot.
+# sh:message must begin with "CHAIN_BROKEN:".
+
+
+# ---- STUDENT TODO 4: joint type ----------------------------------------------------------------
+# Target: soma:Joint.  Flag ($this = the DESCRIBED joint) when its rdf:type (soma:RevoluteJoint or
+# soma:PrismaticJoint) differs from the type of the simulator's joint with the same jointIndex.
+# Hint: restrict ?t to those two classes, otherwise rdf:type also matches other classes.
+# sh:message must begin with "TYPE_MISMATCH:".
+

@@ -1,0 +1,89 @@
+@prefix hw3:  <http://taica.course/hw3/ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cora: <http://purl.org/ieee1872-owl/cora-bare#> .
+@prefix soma: <http://www.ease-crc.org/ont/SOMA.owl#> .
+@prefix pos:  <http://purl.org/ieee1872-owl/pos#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix desc: <http://taica.course/hw3/description#> .
+
+# GIVEN robot description of the course UR5. It was typed in by hand and is NOT guaranteed to be correct.
+
+desc:ur5 a cora:Robot ;
+    hw3:producedBy "description" ;
+    hw3:hasDoF 6 ;
+    hw3:hasMaxReach "1.5"^^xsd:double ;
+    hw3:hasTargetFrame "base_link" ;
+    hw3:hasBaseFrame desc:ur5_base ;
+    hw3:hasJoint desc:ur5_joint1 , desc:ur5_joint2 , desc:ur5_joint3 , desc:ur5_joint4 , desc:ur5_joint5 , desc:ur5_joint6 .
+
+desc:ur5_base a soma:6DPose ;
+    hw3:hasReferenceFrame "world" ;
+    hw3:hasPositionComponent desc:ur5_base_pos .
+desc:ur5_base_pos a pos:Position ;
+    qudt:hasUnit unit:M ;
+    hw3:hasPositionX "-0.2"^^xsd:double ;
+    hw3:hasPositionY "0.13"^^xsd:double ;
+    hw3:hasPositionZ "0.5"^^xsd:double .
+
+desc:ur5_joint1 a soma:RevoluteJoint ;
+    hw3:jointIndex 1 ;
+    hw3:hasParentLink "base_link" ;
+    hw3:hasChildLink "shoulder_link" ;
+    hw3:dh_a "0.0"^^xsd:double ;
+    hw3:dh_d "0.0892"^^xsd:double ;
+    hw3:dh_alpha "1.570796"^^xsd:double ;
+    hw3:hasJointLowerLimit "-4.712389"^^xsd:double ;
+    hw3:hasJointUpperLimit "-1.570796"^^xsd:double .
+
+desc:ur5_joint2 a soma:RevoluteJoint ;
+    hw3:jointIndex 2 ;
+    hw3:hasParentLink "shoulder_link" ;
+    hw3:hasChildLink "upper_arm_link" ;
+    hw3:dh_a "-0.425"^^xsd:double ;
+    hw3:dh_d "0.0"^^xsd:double ;
+    hw3:dh_alpha "0.0"^^xsd:double ;
+    hw3:hasJointLowerLimit "-1.0"^^xsd:double ;
+    hw3:hasJointUpperLimit "-2.3562"^^xsd:double .
+
+desc:ur5_joint3 a soma:RevoluteJoint ;
+    hw3:jointIndex 3 ;
+    hw3:hasParentLink "upper_arm_link" ;
+    hw3:hasChildLink "forearm_link" ;
+    hw3:dh_a "-0.292"^^xsd:double ;
+    hw3:dh_d "0.0"^^xsd:double ;
+    hw3:dh_alpha "0.0"^^xsd:double ;
+    hw3:hasJointLowerLimit "-17.0"^^xsd:double ;
+    hw3:hasJointUpperLimit "17.0"^^xsd:double .
+
+desc:ur5_joint4 a soma:PrismaticJoint ;
+    hw3:jointIndex 4 ;
+    hw3:hasParentLink "forearm_link" ;
+    hw3:hasChildLink "wrist_1_link" ;
+    hw3:dh_a "0.0"^^xsd:double ;
+    hw3:dh_d "0.1093"^^xsd:double ;
+    hw3:dh_alpha "1.570796"^^xsd:double ;
+    hw3:hasJointLowerLimit "-17.0"^^xsd:double ;
+    hw3:hasJointUpperLimit "34.0"^^xsd:double .
+
+desc:ur5_joint5 a soma:RevoluteJoint ;
+    hw3:jointIndex 5 ;
+    hw3:hasParentLink "wrist_1_link" ;
+    hw3:hasChildLink "wrist_2_link" ;
+    hw3:dh_a "0.0"^^xsd:double ;
+    hw3:dh_d "0.09475"^^xsd:double ;
+    hw3:dh_alpha "1.570796"^^xsd:double ;
+    hw3:hasJointLowerLimit "-17.0"^^xsd:double ;
+    hw3:hasJointUpperLimit "17.0"^^xsd:double .
+
+desc:ur5_joint6 a soma:RevoluteJoint ;
+    hw3:jointIndex 6 ;
+    hw3:hasParentLink "wrist_1_link" ;
+    hw3:hasChildLink "wrist_3_link" ;
+    hw3:dh_a "0.0"^^xsd:double ;
+    hw3:dh_d "0.2023"^^xsd:double ;
+    hw3:dh_alpha "0.0"^^xsd:double ;
+    hw3:hasJointLowerLimit "-17.0"^^xsd:double ;
+    hw3:hasJointUpperLimit "17.0"^^xsd:double .
+

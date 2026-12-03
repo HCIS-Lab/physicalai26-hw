@@ -1,0 +1,17 @@
+PREFIX hw3: <http://taica.course/hw3/ontology#>
+# STUDENT TODO (Task 2, SPARQL): list EVERY joint-property / workspace fact of the described robot
+# that differs from the simulator -- the evidence for your report.
+# Runs on the merged graph (description + simulator + ontology). One result row per wrong fact:
+#   ?element    the DESCRIBED node (a joint, or the described robot)
+#   ?property   the wrong property (IRI): hw3:hasJointLowerLimit, hw3:hasJointUpperLimit,
+#               hw3:hasTargetFrame or hw3:hasMaxReach
+#   ?described  the value in the description
+#   ?reference  the value in the simulator
+# Tolerance: 0.001.
+
+SELECT ?element ?property ?described ?reference
+WHERE {
+    # ------------------------- your query ------------------------------------
+
+    # -------------------------------------------------------------------------
+}

@@ -10,6 +10,11 @@ goal marker".
         -> MOVE_TO_PREPLACE -> DESCEND_TO_PLACE -> RELEASE -> RETREAT
         -> VERIFY -> SUCCESS / FAILURE
 
+Before anything moves, a semantic pre-flight checks YOUR corrected robot description
+(semantic/robot_description_fixed.ttl) and every pick / drop location. When it is accepted, the
+pipeline runs on that description: its D-H parameters feed your_fk and its base frame feeds
+your_fk / your_ik; otherwise the course constants are used and the pre-flight points are lost.
+
 Every motion state does two validations:
   * IK validation : the commanded pose is solved by `your_ik`, executed
     with position control, and the achieved end-effector position must
@@ -38,7 +43,9 @@ from fk import your_fk, get_ur5_DH_params
 from ik import your_ik
 
 SIM_TIMESTEP = 1.0 / 240.0
-TASK3_SCORE_MAX = 10.0
+FSM_SCORE_MAX = 10.0
+PREFLIGHT_SCORE_MAX = 10.0
+TASK3_SCORE_MAX = FSM_SCORE_MAX + PREFLIGHT_SCORE_MAX
 NUM_EPISODES = 10
 
 IK_TOL = 0.03       # m: achieved EE position vs commanded target
@@ -70,16 +77,16 @@ def sample_episode(seed):
 class FSMPipeline(object):
     """A deterministic pick-and-place state machine driven by your IK/FK."""
 
-    def __init__(self, robot, base_pos, home_quat, gui=False):
+    def __init__(self, robot, base_pos, home_quat, gui=False, dh_params=None):
         self.robot = robot
         self.base_pos = list(base_pos)
         self.home_quat = list(home_quat)
         self.gui = gui
-        self.dh_params = get_ur5_DH_params()
+        # kinematic model used by your_fk: from your corrected robot description when the
+        # pre-flight accepted it, otherwise the course constants
+        self.dh_params = dh_params if dh_params is not None else get_ur5_DH_params()
         self.joint_ids = list(robot._joint_name_to_ids.values())
         self.log = []
-        # Semantic bridge: execution records for the SHACL diagnosis
-        self.diag_fk, self.diag_ik, self._diag_n = [], [], 0
 
     # ---------------- low-level helpers ----------------
     def _step(self, seconds):
@@ -119,24 +126,6 @@ class FSMPipeline(object):
         fk_err = float(np.linalg.norm(np.asarray(fk_pose[:3]) - ee))
         self.log.append((state, ik_err, fk_err))
 
-        # Semantic bridge: failing motions (and the very first motion, as a
-        # clean sample) are grounded and SHACL-validated after the episodes.
-        shoulder = np.asarray(self.base_pos) + [0.0, 0.0, 0.0892]
-        distance = float(np.linalg.norm(np.asarray(position) - shoulder))
-        self._diag_n += 1
-        tag = 'diag_{:02d}_{}'.format(self._diag_n, state.lower())
-        if fk_err > FK_TOL:
-            # -1.0 = Jacobian not computed here (see hw3-ontology.ttl)
-            self.diag_fk.append((tag + '_fk', q_meas, list(fk_pose),
-                                 fk_err, -1.0))
-        if ik_err > IK_TOL:
-            from common import classify_ik_result
-            st, _ = classify_ik_result(ee, position, self.base_pos)
-            if st == 'SOLVED':   # between 0.02 m (course) and IK_TOL
-                st = 'NO_CONVERGENCE'
-            self.diag_ik.append((tag + '_ik', q_meas, st, ik_err, distance))
-        elif self._diag_n == 1:
-            self.diag_ik.append((tag + '_ik', q_meas, 'SOLVED', ik_err, distance))
 
         if fk_err > FK_TOL:
             return 'FK_MISMATCH in {} (fk vs sim = {:.4f} m)'.format(state, fk_err)
@@ -204,7 +193,39 @@ class FSMPipeline(object):
         return None
 
 
+FIXED_FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'semantic',
+                               'robot_description_fixed.ttl')
+
+
+def run_preflight():
+    """Semantic pre-flight: your corrected robot description + every pick / drop location
+    of the 10 episodes (semantic/preflight.py). Returns (points earned, (dh_params, base_pos) of the accepted description or None)."""
+    from preflight import preflight
+    locations = []
+    for ep in range(NUM_EPISODES):
+        block_xy, goal_xy = sample_episode(ep)
+        locations.append({'episode': ep, 'role': 'pick',
+                          'xyz': [block_xy[0], block_xy[1], TABLE_TOP_Z]})
+        locations.append({'episode': ep, 'role': 'drop',
+                          'xyz': [goal_xy[0], goal_xy[1], TABLE_TOP_Z]})
+    ok, message = preflight(locations)
+    params = None
+    if ok:
+        from description_utils import load_description_params
+        params = load_description_params(FIXED_FILE_PATH)
+    print('[T3-P] semantic pre-flight : {}   ({})'.format(
+        'OK' if ok else 'NOT OK', message))
+    return (PREFLIGHT_SCORE_MAX if ok else 0.0), params
+
+
 def main(args):
+    print('============================ Task 3 : semantic pre-flight '
+          '============================')
+    preflight_score, desc_params = run_preflight()
+    print()
+    if args.preflight_only:
+        print('- Pre-flight     : {:.3f} / {:.3f}'.format(preflight_score, PREFLIGHT_SCORE_MAX))
+        return
     physics_client_id = p.connect(p.GUI if args.gui else p.DIRECT)
     p.configureDebugVisualizer(p.COV_ENABLE_GUI, 0)
     p.resetDebugVisualizerCamera(cameraDistance=1.0, cameraYaw=90,
@@ -229,7 +250,10 @@ def main(args):
           '============================\n')
     print('FSM: ' + ' -> '.join(STATES) + '\n')
 
-    fsm = FSMPipeline(robot, robot._base_position, home_quat, gui=args.gui)
+    # With an accepted description the pipeline runs on YOUR corrected model: its D-H
+    # parameters feed your_fk and its base frame feeds your_fk / your_ik.
+    dh, base = desc_params if desc_params else (None, robot._base_position)
+    fsm = FSMPipeline(robot, base, home_quat, gui=args.gui, dh_params=dh)
     successes = 0
     for ep in range(NUM_EPISODES):
         block_xy, goal_xy = sample_episode(ep)
@@ -265,24 +289,16 @@ def main(args):
         p.removeBody(block_id)
         p.removeBody(marker)
 
-    score = TASK3_SCORE_MAX * successes / NUM_EPISODES
+    fsm_score = FSM_SCORE_MAX * successes / NUM_EPISODES
+    score = fsm_score + preflight_score
+    print('\n- FSM episodes   : {:.3f} / {:.3f}'.format(fsm_score, FSM_SCORE_MAX))
+    print('- Pre-flight     : {:.3f} / {:.3f}'.format(preflight_score, PREFLIGHT_SCORE_MAX))
     print('\n===================================================='
           '================================')
     print('- Your Total Score : {:.3f} / {:.3f}'.format(score, TASK3_SCORE_MAX))
     print('====================================================='
           '===============================')
 
-    # Semantic bridge: validate the recorded motions with the TA-provided grounding
-    # + exec-shapes.ttl (pySHACL; fail-soft; the score above is final).
-    try:
-        import sys
-        sys.path.insert(0, os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), 'semantic'))
-        from diagnose import diagnose
-        diagnose('Task 3 FSM', fk_records=fsm.diag_fk, ik_records=fsm.diag_ik)
-    except Exception as exc:
-        import traceback; traceback.print_exc()
-        print('(semantic diagnosis unavailable: {})'.format(exc))
     p.disconnect()
 
 
@@ -290,5 +306,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--gui', '-g', action='store_true', default=False,
                         help='show the PyBullet window')
+    parser.add_argument('--preflight-only', action='store_true', default=False,
+                        help='only run the semantic pre-flight (no simulation)')
     args = parser.parse_args()
     main(args)

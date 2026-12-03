@@ -1,0 +1,31 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix hw3:  <http://taica.course/hw3/ontology#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Task 3 pre-flight (TA-provided): every pick / drop location of the transport pipeline must be
+# reachable by the robot, judged with the reach of YOUR corrected description.
+hw3:PreflightPrefixes sh:declare
+    [ sh:prefix "hw3" ; sh:namespace "http://taica.course/hw3/ontology#"^^xsd:anyURI ] .
+
+hw3:LocationReachableShape a sh:NodeShape ;
+    sh:targetClass hw3:TransportLocation ;
+    sh:sparql [
+        sh:message "LOCATION_OUT_OF_REACH: a pick/drop location is farther from the shoulder than the robot's maximum reach" ;
+        sh:prefixes hw3:PreflightPrefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hw3:hasDistanceToShoulder ?d ; hw3:isReachableByRobot ?r .
+                ?r hw3:hasMaxReach ?reach .
+                FILTER (?d > ?reach)
+            }
+        """ ;
+    ] .
+
+hw3:RobotReachPositiveShape a sh:NodeShape ;
+    sh:targetClass <http://purl.org/ieee1872-owl/cora-bare#Robot> ;
+    sh:property [
+        sh:path hw3:hasMaxReach ;
+        sh:minCount 1 ;
+        sh:minExclusive "0.0"^^xsd:double ;
+        sh:message "REACH_INVALID: the robot needs a positive maximum reach" ;
+    ] .

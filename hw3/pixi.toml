@@ -6,10 +6,11 @@ platforms = ["linux-64"]
 version = "0.1.0"
 
 [tasks]
-task4 = "python semantic/run_task4.py"
 fk = "python fk.py"
 ik = "python ik.py"
 fsm = "python fsm_task.py"
+fk-diag = "python semantic/run_diagnosis.py --task fk"
+ik-diag = "python semantic/run_diagnosis.py --task ik"
 
 [dependencies]
 python = "3.7.*"

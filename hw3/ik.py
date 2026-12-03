@@ -19,7 +19,7 @@ HEADLESS = False
 def _sleep():
     if not HEADLESS:
         time.sleep(SIM_TIMESTEP)
-TASK2_SCORE_MAX = 40
+TASK2_SCORE_MAX = 30
 IK_ERROR_THRESH = 0.02
 
 def _ik_status(your_pose, gt_pose, base_pos, ik_error):
@@ -76,7 +76,7 @@ def your_ik(robot_id, new_pose : "list | tuple | np.ndarray",
     # --- TODO: Read the task description                                          --- #
     # --- Task 2 : Compute Inverse-Kinematic Solver of the robot by yourself.      --- #
     # ---          Try to implement `your_ik` function WITHOUT using pybullet's IK/FK --- #
-    # ---          (calculateInverseKinematics etc.). (40% for accuracy)                                         --- #
+    # ---          (calculateInverseKinematics etc.). (30% for accuracy)                                         --- #
     # --- Note : please modify the code in `your_ik` function.                     --- #
     # -------------------------------------------------------------------------------- #
     
@@ -114,7 +114,6 @@ def score_ik(robot, testcase_files : str, visualize : bool=False):
                         lifeTime = 0)
 
     print("============================ Task 2 : Inverse Kinematic ============================\n")
-    diag_fail, diag_sample = [], []
     for file_id, testcase_file in enumerate(testcase_files):
 
         f_in = open(testcase_file, 'r')
@@ -175,19 +174,6 @@ def score_ik(robot, testcase_files : str, visualize : bool=False):
                 ik_score[file_id] -= penalty
                 ik_error_cnt[file_id] += 1
 
-            # Semantic bridge: keep failing cases (plus one clean sample per
-            # file) for the SHACL diagnosis printed after the score.
-            shoulder = np.asarray(robot._base_position) + [0.0, 0.0, 0.0892]
-            diag_rec = ('diag_{}_{:03d}'.format(
-                            test_case_name.replace('ik_test_case_', '').replace('.json', ''), i),
-                        list(your_joint_poses)[:6],
-                        _ik_status(your_pose, gt_pose, robot._base_position, ik_error),
-                        ik_pos_error,
-                        float(np.linalg.norm(np.asarray(gt_pose[:3]) - shoulder)))
-            if ik_error > IK_ERROR_THRESH:
-                diag_fail.append(diag_rec)
-            elif i == 0:
-                diag_sample.append(diag_rec)
 
         ik_score[file_id] = 0.0 if ik_score[file_id] < 0.0 else ik_score[file_id]
         ik_errors = np.asarray(ik_errors)
@@ -209,17 +195,6 @@ def score_ik(robot, testcase_files : str, visualize : bool=False):
     print("- Your Total Score : {:00.03f} / {:00.03f}".format(total_ik_score , TASK2_SCORE_MAX))
     print("====================================================================================")
 
-    # Semantic bridge: validate the executions above with the TA-provided
-    # grounding + exec-shapes.ttl (pySHACL; fail-soft; scores are already final).
-    try:
-        import sys
-        sys.path.insert(0, os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), 'semantic'))
-        from diagnose import diagnose
-        diagnose('Task 2 IK', ik_records=diag_fail + diag_sample)
-    except Exception as exc:
-        import traceback; traceback.print_exc()
-        print('(semantic diagnosis unavailable: {})'.format(exc))
 
 def main(args):
 

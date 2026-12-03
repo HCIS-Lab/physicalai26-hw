@@ -1,0 +1,57 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix hw3:  <http://taica.course/hw3/ontology#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix soma: <http://www.ease-crc.org/ont/SOMA.owl#> .
+@prefix cora: <http://purl.org/ieee1872-owl/cora-bare#> .
+
+# =============================================================================================
+# Task 2 (IK) -- find the mistakes in the joint properties of the GIVEN description with SHACL.
+# Same data graph, same rules as fk_shapes.ttl (read the header there).
+# Test your shapes with:   pixi run ik-diag
+# =============================================================================================
+hw3:IKPrefixes sh:declare
+    [ sh:prefix "hw3" ;  sh:namespace "http://taica.course/hw3/ontology#"^^xsd:anyURI ] ,
+    [ sh:prefix "soma" ; sh:namespace "http://www.ease-crc.org/ont/SOMA.owl#"^^xsd:anyURI ] ,
+    [ sh:prefix "cora" ; sh:namespace "http://purl.org/ieee1872-owl/cora-bare#"^^xsd:anyURI ] .
+
+# ---- WORKED EXAMPLE (SHACL-SPARQL): a value outside a plausible range --------------------------
+# (Nothing is flagged by this one -- it shows how to restrict to the description with producedBy.)
+hw3:LimitRangeExampleShape a sh:NodeShape ;
+    sh:targetClass soma:Joint ;
+    sh:sparql [
+        sh:message "EXAMPLE_LIMIT_RANGE: a revolute joint limit beyond +-100 rad is not plausible" ;
+        sh:prefixes hw3:IKPrefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hw3:hasJointLowerLimit ?l ; hw3:hasJointUpperLimit ?u .
+                ?r hw3:hasJoint $this ; hw3:producedBy "description" .
+                FILTER (ABS(?l) > 100 || ABS(?u) > 100)
+            }
+        """ ;
+    ] .
+
+# ---- STUDENT TODO 1: limits in the wrong order (internal consistency, no simulator needed) -----
+# Target: soma:Joint.  Flag ($this = the DESCRIBED joint) when hw3:hasJointLowerLimit is NOT below
+# hw3:hasJointUpperLimit.
+# sh:message must begin with "LIMIT_ORDER:".
+
+
+# ---- STUDENT TODO 2: limits differ from the simulator ------------------------------------------
+# Target: soma:Joint.  Flag ($this = the DESCRIBED joint) when its lower OR upper limit differs from
+# the simulator's joint with the same hw3:jointIndex by more than 0.001.
+# sh:message must begin with "LIMIT_MISMATCH:".
+
+
+# ---- STUDENT TODO 3: target reference frame ----------------------------------------------------
+# Target: cora:Robot.  The end-effector targets given to IK are expressed in one reference frame
+# (hw3:hasTargetFrame, a string).  Flag ($this = the DESCRIBED robot) when it differs from the
+# simulator robot's target frame.
+# sh:message must begin with "TARGET_FRAME_MISMATCH:".
+
+
+# ---- STUDENT TODO 4: maximum reach (workspace constraint) --------------------------------------
+# hw3:hasMaxReach is the DECLARED radius around the shoulder in which targets can be solved.
+# Target: cora:Robot.  Flag ($this = the DESCRIBED robot) when hw3:hasMaxReach differs from the
+# simulator robot's by more than 0.001.
+# sh:message must begin with "REACH_MISMATCH:".
+

@@ -55,18 +55,65 @@ FILES = {'FK': ('fk_shapes.ttl', 'queries/fk_findings.rq'),
          'IK': ('ik_shapes.ttl', 'queries/ik_findings.rq')}
 
 
-def run_shapes(data_graph, shapes_path):
-    """Return {message-prefix: set(focus IRIs)} from pySHACL (SHACL-core + SHACL-SPARQL)."""
-    from pyshacl import validate
-    shapes = Graph().parse(shapes_path, format='turtle')
-    _conforms, report, _text = validate(data_graph, shacl_graph=shapes, advanced=True,
-                                        inference='none', abort_on_first=False)
-    flagged = {}
+def _collect(report, flagged):
     for res in report.subjects(RDF.type, SH.ValidationResult):
         focus = report.value(res, SH.focusNode)
         msg = str(report.value(res, SH.resultMessage) or '')
         flagged.setdefault(msg.split(':')[0].strip(), set()).add(focus)
-    return flagged
+
+
+def _copy_closure(src, node, dst):
+    """Copy `node` and everything reachable through blank nodes."""
+    todo, seen = [node], set()
+    while todo:
+        n = todo.pop()
+        if n in seen:
+            continue
+        seen.add(n)
+        for p, o in src.predicate_objects(n):
+            dst.add((n, p, o))
+            if isinstance(o, rdflib.BNode):
+                todo.append(o)
+
+
+def _validate(data_graph, shapes):
+    from pyshacl import validate
+    _c, report, text = validate(data_graph, shacl_graph=shapes, advanced=True,
+                                inference='none', abort_on_first=False)
+    if not isinstance(report, Graph):          # pySHACL refused the shapes graph
+        raise ValueError(str(text).strip().splitlines()[0][:160] if str(text).strip()
+                         else 'pySHACL could not process the shapes')
+    return report
+
+
+def run_shapes(data_graph, shapes_path):
+    """Return ({message-prefix: set(focus IRIs)}, {shape name: error}) from pySHACL.
+
+    All shapes are validated together; if pySHACL refuses the shapes graph (e.g. a forbidden
+    construct such as VALUES inside a SHACL-SPARQL constraint), every NodeShape is validated on
+    its own, so one broken shape only loses its own item."""
+    shapes = Graph().parse(shapes_path, format='turtle')
+    flagged, errors = {}, {}
+    try:
+        _collect(_validate(data_graph, shapes), flagged)
+        return flagged, errors
+    except Exception:                               # noqa: BLE001
+        flagged = {}
+    shared = Graph()                                # prefix declarations
+    for holder in set(shapes.subjects(SH.declare, None)):
+        _copy_closure(shapes, holder, shared)
+        for d in shapes.objects(holder, SH.declare):
+            _copy_closure(shapes, d, shared)
+    for shape in set(shapes.subjects(RDF.type, SH.NodeShape)):
+        sub = Graph()
+        for t in shared:
+            sub.add(t)
+        _copy_closure(shapes, shape, sub)
+        try:
+            _collect(_validate(data_graph, sub), flagged)
+        except Exception as exc:                    # noqa: BLE001
+            errors[str(shape).split('#')[-1]] = (str(exc).splitlines() or [''])[0][:120]
+    return flagged, errors
 
 
 def run_findings(data_graph, query_path):
@@ -118,11 +165,13 @@ def score_part(name, items, data_graph, desc_path):
     shapes_file, query_file = FILES[name]
     total = sum(i[2] for i in items)
     got = 0.0
-    shape_result, shape_error = {}, None
+    shape_result, shape_error, shape_errors = {}, None, {}
     try:
-        shape_result = run_shapes(data_graph, os.path.join(HERE, shapes_file))
+        shape_result, shape_errors = run_shapes(data_graph, os.path.join(HERE, shapes_file))
     except Exception as exc:                      # noqa: BLE001
         shape_error = exc
+    for bad_shape, msg in sorted(shape_errors.items()):
+        print('  [shapes] {} could not be validated by pySHACL: {}'.format(bad_shape, msg))
     for tid, label, pts, kind, key in items:
         actual = expected = None
         try:

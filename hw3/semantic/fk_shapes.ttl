@@ -15,6 +15,10 @@
 # Generate the grounded graph with:   python semantic/ground_robot.py
 # Test your shapes with:              pixi run fk-diag
 #
+# SHACL-SPARQL restriction: the sh:select of a constraint must not contain VALUES, MINUS, SERVICE
+# or a sub-select (pySHACL rejects the shape; the runner then shows the reason and only that
+# shape's item is lost). Use FILTER, FILTER NOT EXISTS, UNION and IN instead.
+#
 # Rules: a violation must be reported ONLY for a node of the DESCRIPTION; sh:message must begin
 # with the given prefix; the focus node ($this) is stated in each TODO.
 # =============================================================================================

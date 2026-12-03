@@ -37,6 +37,12 @@ sources (the simulator and the course constants). The grounding program never re
 `hw3:hasMaxReach` is a workspace constraint of the robot description (the declared radius around the
 shoulder in which IK targets can be solved); it is not a parameter of an IK solver.
 
+## Writing SHACL-SPARQL shapes
+
+The `sh:select` of a SHACL-SPARQL constraint must not contain `VALUES`, `MINUS`, `SERVICE` or a sub-select
+(pySHACL rejects it; the runner prints the reason and only that shape's item is lost). Use `FILTER`,
+`FILTER NOT EXISTS`, `UNION` and `IN`. The `VALUES` clause is fine in the `.rq` findings queries.
+
 ## What you do
 
 | Task | You write | Test with |

@@ -8,6 +8,9 @@
 # Task 2 (IK) -- find the mistakes in the joint properties of the GIVEN description with SHACL.
 # Same data graph, same rules as fk_shapes.ttl (read the header there).
 # Test your shapes with:   pixi run ik-diag
+# SHACL-SPARQL restriction: the sh:select of a constraint must not contain VALUES, MINUS, SERVICE
+# or a sub-select (pySHACL rejects the shape; the runner then shows the reason and only that
+# shape's item is lost). Use FILTER, FILTER NOT EXISTS, UNION and IN instead.
 # =============================================================================================
 hw3:IKPrefixes sh:declare
     [ sh:prefix "hw3" ;  sh:namespace "http://taica.course/hw3/ontology#"^^xsd:anyURI ] ,

@@ -76,7 +76,7 @@ def your_ik(robot_id, new_pose : "list | tuple | np.ndarray",
     # --- TODO: Read the task description                                          --- #
     # --- Task 2 : Compute Inverse-Kinematic Solver of the robot by yourself.      --- #
     # ---          Try to implement `your_ik` function WITHOUT using pybullet's IK/FK --- #
-    # ---          (calculateInverseKinematics etc.). (30% for accuracy)                                         --- #
+    # ---          (calculateInverseKinematics etc.). (30 points)                     --- #
     # --- Note : please modify the code in `your_ik` function.                     --- #
     # -------------------------------------------------------------------------------- #
     
@@ -168,7 +168,6 @@ def score_ik(robot, testcase_files : str, visualize : bool=False):
                 draw_coordinate(gt_pose, size=0.01, color=color_gt)
 
             ik_error = pose_error_7d(your_pose, gt_pose)
-            ik_pos_error = float(np.linalg.norm(np.asarray(your_pose)[:3] - np.asarray(gt_pose)[:3]))
             ik_errors.append(ik_error)
             if ik_error > IK_ERROR_THRESH:
                 ik_score[file_id] -= penalty

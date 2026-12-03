@@ -63,7 +63,7 @@ def your_fk(DH_params : list, q, base_pos) -> tuple:
     # --- TODO: Read the task description                                          --- #
     # --- Task 1 : Compute Forward-Kinematic and Jacobain of the robot by yourself --- #
     # ---          Try to implement `your_fk` function without using any pybullet  --- #
-    # ---          API. (20% for accuracy)                                         --- #
+    # ---          API. (20 points: FK and Jacobian, 10 each)                      --- #
     # -------------------------------------------------------------------------------- #
     
     #### your code ####
@@ -147,7 +147,6 @@ def score_fk(robot, testcase_files : str, visualize : bool=False):
                 draw_coordinate(gt_pose, size=0.01, color=color_gt)
 
             fk_error = pose_error_7d(your_pose, gt_pose)
-            fk_pos_error = float(np.linalg.norm(np.asarray(your_pose)[:3] - np.asarray(gt_pose)[:3]))
             
             
      

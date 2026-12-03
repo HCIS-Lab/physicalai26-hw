@@ -120,7 +120,7 @@ def draw_coordinate(pose : np.ndarray or tuple or list,
 def draw_bbox(start : "list | tuple | np.ndarray",
               end : "list | tuple | np.ndarray"):
     
-    assert len(start) == 3 and len(end) == 3, f'infeasible size of position, len(position) must be 3'
+    assert len(start) == 3 and len(end) == 3, 'infeasible size of position, len(position) must be 3'
 
     points_bb = [
         [start[0], start[1], start[2]],

@@ -9,9 +9,6 @@ os.sys.path.insert(0, currentdir)
 import pybullet as p
 from pybullet_robot_envs.envs.ur5_envs.robot_data import ur5
 from robot_data.grippers import Suction
-from hw3_utils.bullet_utils import pose_7d_to_6d, get_pose_from_matrix, get_matrix_from_pose
-from scipy.spatial.transform import Rotation as R
-import numpy as np
 import math as m
 
 class ur5Env:
@@ -237,9 +234,6 @@ class ur5Env:
                 # exit()
             # new_quat_orn = (0.7071067690849304, -0.7071067690849304, -5.193567798045251e-12, 5.193622875515613e-12)
             # --- compute joint positions with IK --- #
-            num_q = p.getNumJoints(self.robot_id)
-            q_states = p.getJointStates(self.robot_id, range(0, num_q))
-            # current_jointPoses = np.asarray([x[0] for x in q_states][2:8])
             
             jointPoses = p.calculateInverseKinematics(self.robot_id, self.end_eff_idx, new_pos, new_quat_orn,
                                                     maxNumIterations=1000,

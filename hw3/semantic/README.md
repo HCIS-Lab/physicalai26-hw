@@ -55,9 +55,12 @@ The `sh:select` of a SHACL-SPARQL constraint must not contain `VALUES`, `MINUS`,
 Workflow: `python semantic/ground_robot.py` (done automatically by the runners) ->
 write the shapes and queries -> `pixi run fk-diag` / `ik-diag` shows OK / NOT OK per item ->
 `cp semantic/robot_description.ttl semantic/robot_description_fixed.ttl`, correct it ->
-`pixi run fsm`. When the pre-flight accepts your corrected description, the pipeline runs on it (its D-H
-parameters feed `your_fk`, its base frame feeds `your_fk` / `your_ik`). In the **report**, state every problem you found, why it matters for FK / IK,
-and how you fixed it.
+`pixi run fsm`. The pre-flight is worth 10 points; the FSM episodes (10 points) do not depend on the
+description, because an accepted description agrees with the course constants. In the **report**, state every
+problem you found, why it matters for FK / IK, and how you fixed it.
+
+Running the algorithm tasks: `pixi run fk` and `pixi run ik` (`python ik.py` opens the PyBullet GUI; add
+`--headless` on a machine without a display: `pixi run python ik.py --headless`).
 
 ## Files provided by the TA (do not edit)
 

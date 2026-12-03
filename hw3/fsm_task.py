@@ -11,9 +11,10 @@ goal marker".
         -> VERIFY -> SUCCESS / FAILURE
 
 Before anything moves, a semantic pre-flight checks YOUR corrected robot description
-(semantic/robot_description_fixed.ttl) and every pick / drop location. When it is accepted, the
-pipeline runs on that description: its D-H parameters feed your_fk and its base frame feeds
-your_fk / your_ik; otherwise the course constants are used and the pre-flight points are lost.
+(semantic/robot_description_fixed.ttl) and every pick / drop location; it is worth 10 points.
+The 10 FSM points do not depend on it: an accepted description agrees with the course constants, so
+the pipeline moves the same way either way (an accepted description simply supplies the D-H
+parameters and base frame that your_fk / your_ik receive).
 
 Every motion state does two validations:
   * IK validation : the commanded pose is solved by `your_ik`, executed
@@ -82,8 +83,8 @@ class FSMPipeline(object):
         self.base_pos = list(base_pos)
         self.home_quat = list(home_quat)
         self.gui = gui
-        # kinematic model used by your_fk: from your corrected robot description when the
-        # pre-flight accepted it, otherwise the course constants
+        # kinematic model used by your_fk: the accepted corrected description (equal to the course
+        # constants by construction) or, without one, the course constants
         self.dh_params = dh_params if dh_params is not None else get_ur5_DH_params()
         self.joint_ids = list(robot._joint_name_to_ids.values())
         self.log = []
@@ -250,8 +251,8 @@ def main(args):
           '============================\n')
     print('FSM: ' + ' -> '.join(STATES) + '\n')
 
-    # With an accepted description the pipeline runs on YOUR corrected model: its D-H
-    # parameters feed your_fk and its base frame feeds your_fk / your_ik.
+    # An accepted description supplies the D-H parameters and base frame (identical to the
+    # course constants); without one the constants are used. Only the pre-flight is scored on it.
     dh, base = desc_params if desc_params else (None, robot._base_position)
     fsm = FSMPipeline(robot, base, home_quat, gui=args.gui, dh_params=dh)
     successes = 0

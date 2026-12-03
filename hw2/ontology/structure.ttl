@@ -1,4 +1,4 @@
-@prefix hw2: <https://nycu.edu.tw/physical-ai/hw2/ontology#> .
+@prefix hw2: <http://taica.course/hw2/ontology#> .
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
@@ -86,8 +86,8 @@ hw2:PathEdgeStructureShape a sh:NodeShape ;
         sh:message "The claimed path forks: this edge has more than one successor on it."@en ;
     ] .
 
-hw2:HumanActivityZoneStructureShape a sh:NodeShape ;
-    sh:targetClass hw2:HumanActivityZone ;
+hw2:RestrictedZoneStructureShape a sh:NodeShape ;
+    sh:targetClass hw2:RestrictedZone ;
 
     sh:property [
         sh:path hw2:containsGoal ; sh:datatype xsd:boolean ;

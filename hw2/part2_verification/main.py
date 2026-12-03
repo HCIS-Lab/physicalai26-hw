@@ -35,6 +35,25 @@ FOOTER = ["-" * 72,
           "and both are only checked during grading."]
 
 
+def naming_notes(case, record) -> list:
+    """Warnings, not items: test-case zones or people the record does not name by
+    their id. Grading matches them by name, so a mismatch costs items 3 and 4."""
+    notes = []
+    for label, ids, rdf_class in (
+            ("restricted zone", {zone.id for zone in case.restricted_zones},
+             record_reader.HW2.RestrictedZone),
+            ("person", {person.id for person in case.people},
+             record_reader.HW2.PersonalSpace)):
+        named = record_reader.named(record, rdf_class)
+        notes += [f"Note: {label} '{name}' from testcases.json is not named in "
+                  "your record." for name in sorted(ids - named)]
+        notes += [f"Note: your record names a {label} '{name}' that testcases.json "
+                  "does not define." for name in sorted(named - ids)]
+    if notes:
+        notes += ["Name each zone and person after its id in testcases.json.", ""]
+    return notes
+
+
 def verify(case, record, structure, declared, rules_path, draw_every):
     """The verifier's four items for one case, and the claimed path they read."""
     structural, chain = check_structure.check(record, structure)
@@ -64,6 +83,9 @@ def summary_lines(results) -> list:
     if failed:
         lines.append(f"Needs attention: {', '.join(failed)}")
     return lines + [
+        "",
+        "Check each case's report.txt as well: it can carry warnings (lines",
+        "starting with \"Note:\") that this table does not show.",
         "",
         "This is not your grade. Passing here means your record agrees with the",
         f"rules you wrote. Items 3 ({ITEM_NAMES[2]}) and 4 ({ITEM_NAMES[3]})",
@@ -99,6 +121,7 @@ def main() -> None:
     for case in testcase.select_cases(paths.TESTCASES, args.case):
         directory = reset_dir(args.part2_output, case.id)
         picture = None
+        notes = []
         try:
             record = record_reader.load_record(case.id, args.part1_output)
         except Exception as problem:
@@ -109,6 +132,7 @@ def main() -> None:
             try:
                 items, chain = verify(case, record, structure, declared,
                                       args.rules, draw_every)
+                notes = naming_notes(case, record)
                 picture = render.try_draw_run(
                     record, map_img, case,
                     record_reader.typed(record, record_reader.HW2.RRTTreeEdge),
@@ -124,7 +148,8 @@ def main() -> None:
                          + [skipped(number, why) for number in SHOWN[1:]])
 
         results.append((case.id, items))
-        print(write_report(directory, "report.txt", case.id, items, FOOTER))
+        print(write_report(directory, "report.txt", case.id, items,
+                           notes + FOOTER))
         if picture is not None:
             cv2.imwrite(os.path.join(directory, "run.png"), picture)
             print(os.path.join(directory, "run.png"))

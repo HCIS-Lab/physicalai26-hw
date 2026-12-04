@@ -34,6 +34,7 @@ DEBUG = checks is not None and os.environ.get('HW3_TA_DEBUG') == '1'
 DIGEST_FILE = os.path.join(common.HERE, 'expected_digests.json')
 SALT = 'hw3-2026-fall'
 HERE = common.HERE
+ROWS = []                     # rows of your findings query, shown by score_part
 
 # (id, label, points, kind, key)   kind: 'shape' (flag set) or 'query' (findings set)
 FK_ITEMS = [
@@ -128,6 +129,7 @@ def run_findings(data_graph, query_path):
         prop = 'type' if str(d['property']).endswith('#type') else \
             du.local(d['property'])
         out.add((du.local(d['element']), prop))
+        ROWS.append((du.local(d['element']), prop, d.get('described'), d.get('reference')))
     return out
 
 
@@ -173,6 +175,7 @@ def score_part(name, items, data_graph, desc_path):
         print('  [shapes] {} could not be validated by pySHACL: {}'.format(bad_shape, msg))
     for tid, label, pts, kind, key in items:
         actual = expected = None
+        del ROWS[:]
         try:
             if kind == 'shape':
                 if shape_error:
@@ -192,6 +195,15 @@ def score_part(name, items, data_graph, desc_path):
         got += pts if ok else 0
         print('[{}] {:26s} {:6s} ({} / {} pts){}'.format(
             tid, label, 'OK' if ok else 'NOT OK', pts if ok else 0, pts, note))
+        # what YOUR shape / query produced (your own output, not the answer): use it to debug and to
+        # decide what to fix in the description
+        if kind == 'shape' and actual is not None:
+            print('        your shape flags : {}'.format(
+                ', '.join(sorted(du.local(n) for n in actual)) or '(nothing)'))
+        elif kind == 'query' and actual is not None:
+            print('        your query rows  : {}'.format(len(ROWS)))
+            for el, prop, dv, rv in sorted(ROWS, key=lambda r: (r[0], r[1]))[:40]:
+                print('          {} . {} : described={} reference={}'.format(el, prop, dv, rv))
         if DEBUG:
             print('        expected={}\n        actual  ={}'.format(
                 canon(expected) if expected is not None else None,

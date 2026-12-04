@@ -35,12 +35,17 @@ hw3:LimitRangeExampleShape a sh:NodeShape ;
 
 # Each TODO below is one SHACL(-SPARQL) shape.
 # Input   : the merged data graph (description + simulator + ontology), described in fk_shapes.ttl.
+# Files   : semantic/robot_description.ttl  the DESCRIPTION (nodes with hw3:producedBy "description")
+#           semantic/output/Grounded.ttl     the SIMULATOR facts (hw3:producedBy "simulator"); created by
+#                                            `pixi run python semantic/ground_robot.py`, also by fk-diag / ik-diag
+#           semantic/ontology/hw3-ontology.ttl  the classes and properties you may use
 # Output  : one violation per wrong fact; its focus node is a node of the DESCRIPTION, and its
 #           sh:message starts with the given prefix. Nothing wrong -> no violation.
 # Scoring : `pixi run ik-diag` gives each shape its points (OK / NOT OK).
 
 # ---- STUDENT TODO 1: limits in the wrong order (internal consistency, no simulator needed) -----
 # Target  : soma:Joint.
+# Compare : robot_description.ttl only (Grounded.ttl is not needed).
 # Process : read hw3:hasJointLowerLimit and hw3:hasJointUpperLimit of the described joint.
 # Output  : $this = the described joint whose lower limit is NOT below its upper limit.
 #           sh:message "LIMIT_ORDER: ...".
@@ -48,6 +53,7 @@ hw3:LimitRangeExampleShape a sh:NodeShape ;
 
 # ---- STUDENT TODO 2: limits differ from the simulator ------------------------------------------
 # Target  : soma:Joint.
+# Compare : limits in robot_description.ttl vs in Grounded.ttl.
 # Process : compare both limits with those of the simulator joint with the same hw3:jointIndex.
 # Output  : $this = the described joint whose lower OR upper limit differs by more than 0.001.
 #           sh:message "LIMIT_MISMATCH: ...".
@@ -55,6 +61,7 @@ hw3:LimitRangeExampleShape a sh:NodeShape ;
 
 # ---- STUDENT TODO 3: target reference frame ----------------------------------------------------
 # Target  : cora:Robot.
+# Compare : hw3:hasTargetFrame in robot_description.ttl vs in Grounded.ttl.
 # Process : the end-effector targets given to IK are expressed in one reference frame
 #           (hw3:hasTargetFrame, a string); compare the described one with the simulator robot's.
 # Output  : $this = the described robot whose target frame differs.
@@ -63,6 +70,7 @@ hw3:LimitRangeExampleShape a sh:NodeShape ;
 
 # ---- STUDENT TODO 4: maximum reach (workspace constraint) --------------------------------------
 # Target  : cora:Robot.
+# Compare : hw3:hasMaxReach in robot_description.ttl vs in Grounded.ttl.
 # Process : hw3:hasMaxReach is the DECLARED radius around the shoulder in which targets can be
 #           solved; compare it with the simulator robot's.
 # Output  : $this = the described robot whose hw3:hasMaxReach differs by more than 0.001.

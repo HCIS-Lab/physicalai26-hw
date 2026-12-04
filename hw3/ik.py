@@ -88,6 +88,8 @@ def your_ik(robot_id, new_pose : "list | tuple | np.ndarray",
     #           5. keep tmp_q inside joint_limits
     # Output  : return list(tmp_q), 6 joint angles in rad. A target counts as solved when the
     #           7D pose error of the reached pose is at most IK_ERROR_THRESH (0.02).
+    # Files   : fk.py (your_fk, get_ur5_DH_params) and hw3_utils/joint_limits.py (UR5_JOINT_LIMITS); the
+    #           test cases are scored by score_ik below.
     # Check   : python ik.py   (python ik.py --headless on a machine without a display)
     # -------------------------------------------------------------------------------------- #
     

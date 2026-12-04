@@ -1,7 +1,11 @@
 PREFIX hw3: <http://taica.course/hw3/ontology#>
 # STUDENT TODO (Task 2, SPARQL): list EVERY joint-property / workspace fact of the described robot
 # that differs from the simulator -- the evidence for your report.
-# Input   : the merged graph (description + simulator + ontology); joints are matched by hw3:jointIndex.
+# Input   : the merged graph (description + simulator + ontology), built from the files below; joints are matched by hw3:jointIndex.
+# Files   : semantic/robot_description.ttl  the DESCRIPTION (nodes with hw3:producedBy "description")
+#           semantic/output/Grounded.ttl     the SIMULATOR facts (hw3:producedBy "simulator"); created by
+#                                            `pixi run python semantic/ground_robot.py`, also by fk-diag / ik-diag
+#           semantic/ontology/hw3-ontology.ttl  the classes and properties you may use
 # Process : pair the described value with the simulator value and keep the pairs that differ
 #           (tolerance 0.001) for hw3:hasJointLowerLimit, hw3:hasJointUpperLimit (per joint) and
 #           hw3:hasTargetFrame, hw3:hasMaxReach (per robot).

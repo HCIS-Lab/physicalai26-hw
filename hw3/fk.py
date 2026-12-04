@@ -72,6 +72,8 @@ def your_fk(DH_params : list, q, base_pos) -> tuple:
     # Output  : A         4x4 np.ndarray, end-effector pose in the world frame
     #           jacobian  6x6 np.ndarray, linear rows on top, angular rows below
     #           (the code after this block converts A to the 7D pose and returns both)
+    # Files   : this file only. D-H values come in through DH_params (get_ur5_DH_params above, from
+    #           pybullet_robot_envs/envs/ur5_envs/robot_data/ur5/ur5.urdf); the test cases are scored by score_fk below.
     # Check   : python fk.py
     # -------------------------------------------------------------------------------------- #
     

@@ -9,8 +9,7 @@ Steps: ground the simulator (output/Grounded.ttl) -> merge robot_description.ttl
 Grounded.ttl and the ontology into ONE data graph -> run YOUR SHACL shapes (pySHACL) and
 YOUR SPARQL query on it -> compare what you found with what really differs.
 
-Each item prints OK / NOT OK. (In the TA project, HW3_TA_DEBUG=1 additionally prints the expected
-and actual sets; the student package has no expected answers, only digests.)
+Each item prints OK / NOT OK together with its points.
 """
 
 import argparse
@@ -23,7 +22,7 @@ from rdflib import Graph, Namespace, RDF
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
 import description_utils as du  # noqa: E402
-try:                          # the grading oracle exists only in the TA project
+try:                          # optional grading oracle, not part of the student package
     import checks  # noqa: E402
 except ImportError:
     checks = None

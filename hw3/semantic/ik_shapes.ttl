@@ -33,28 +33,37 @@ hw3:LimitRangeExampleShape a sh:NodeShape ;
         """ ;
     ] .
 
+# Each TODO below is one SHACL(-SPARQL) shape.
+# Input   : the merged data graph (description + simulator + ontology), described in fk_shapes.ttl.
+# Output  : one violation per wrong fact; its focus node is a node of the DESCRIPTION, and its
+#           sh:message starts with the given prefix. Nothing wrong -> no violation.
+# Scoring : `pixi run ik-diag` gives each shape its points (OK / NOT OK).
+
 # ---- STUDENT TODO 1: limits in the wrong order (internal consistency, no simulator needed) -----
-# Target: soma:Joint.  Flag ($this = the DESCRIBED joint) when hw3:hasJointLowerLimit is NOT below
-# hw3:hasJointUpperLimit.
-# sh:message must begin with "LIMIT_ORDER:".
+# Target  : soma:Joint.
+# Process : read hw3:hasJointLowerLimit and hw3:hasJointUpperLimit of the described joint.
+# Output  : $this = the described joint whose lower limit is NOT below its upper limit.
+#           sh:message "LIMIT_ORDER: ...".
 
 
 # ---- STUDENT TODO 2: limits differ from the simulator ------------------------------------------
-# Target: soma:Joint.  Flag ($this = the DESCRIBED joint) when its lower OR upper limit differs from
-# the simulator's joint with the same hw3:jointIndex by more than 0.001.
-# sh:message must begin with "LIMIT_MISMATCH:".
+# Target  : soma:Joint.
+# Process : compare both limits with those of the simulator joint with the same hw3:jointIndex.
+# Output  : $this = the described joint whose lower OR upper limit differs by more than 0.001.
+#           sh:message "LIMIT_MISMATCH: ...".
 
 
 # ---- STUDENT TODO 3: target reference frame ----------------------------------------------------
-# Target: cora:Robot.  The end-effector targets given to IK are expressed in one reference frame
-# (hw3:hasTargetFrame, a string).  Flag ($this = the DESCRIBED robot) when it differs from the
-# simulator robot's target frame.
-# sh:message must begin with "TARGET_FRAME_MISMATCH:".
+# Target  : cora:Robot.
+# Process : the end-effector targets given to IK are expressed in one reference frame
+#           (hw3:hasTargetFrame, a string); compare the described one with the simulator robot's.
+# Output  : $this = the described robot whose target frame differs.
+#           sh:message "TARGET_FRAME_MISMATCH: ...".
 
 
 # ---- STUDENT TODO 4: maximum reach (workspace constraint) --------------------------------------
-# hw3:hasMaxReach is the DECLARED radius around the shoulder in which targets can be solved.
-# Target: cora:Robot.  Flag ($this = the DESCRIBED robot) when hw3:hasMaxReach differs from the
-# simulator robot's by more than 0.001.
-# sh:message must begin with "REACH_MISMATCH:".
-
+# Target  : cora:Robot.
+# Process : hw3:hasMaxReach is the DECLARED radius around the shoulder in which targets can be
+#           solved; compare it with the simulator robot's.
+# Output  : $this = the described robot whose hw3:hasMaxReach differs by more than 0.001.
+#           sh:message "REACH_MISMATCH: ...".

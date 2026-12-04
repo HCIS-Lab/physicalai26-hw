@@ -10,7 +10,7 @@
 <http://taica.course/hw3/ontology> a owl:Ontology ;
     rdfs:label "TAICA HW3 Robot Description Ontology"@en ;
     rdfs:comment "Vocabulary for describing the course UR5 as knowledge: structure (links, joints, base frame), kinematic parameters (D-H), joint properties (limits, velocity) and transport locations. Design rule: REUSE existing vocabularies where a term exists (IEEE 1872 CORA for robots, SOMA for joints and poses, IEEE 1872 POS for positions, QUDT for units) and mint hw3: terms only for course-specific concepts."@en ;
-    owl:versionInfo "2026-fall-4.0" .
+    owl:versionInfo "1.0" .
 
 # --- 0. Local stubs of the reused vocabularies (original IRIs) -------------------
 cora:Robot a owl:Class ; rdfs:label "Robot (IEEE 1872 CORA)"@en .

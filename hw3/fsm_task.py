@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
 """Task 3 — Finite State Machine manipulation pipeline (TA-provided).
 
-Validates YOUR IK and FK inside a complete pick-and-place pipeline —
-no learned model, no dataset, no checkpoint: a deterministic FSM drives
-the UR5 through 10 seeded episodes of "pick the block, place it on the
-goal marker".
+Validates YOUR IK and FK inside a complete pick-and-place pipeline: a
+deterministic FSM drives the UR5 through 10 seeded episodes of "pick the
+block, place it on the goal marker".
 
     MOVE_TO_PREPICK -> DESCEND_TO_PICK -> GRASP -> LIFT
         -> MOVE_TO_PREPLACE -> DESCEND_TO_PLACE -> RELEASE -> RETREAT

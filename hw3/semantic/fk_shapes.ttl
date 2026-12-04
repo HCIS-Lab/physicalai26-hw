@@ -55,30 +55,39 @@ hw3:DoFExampleShape a sh:NodeShape ;
         sh:message "EXAMPLE_DOF: a 6-DoF arm must list exactly six joints" ;
     ] .
 
+# Each TODO below is one SHACL-SPARQL shape (sh:sparql / sh:select returning $this) or SHACL-core shape.
+# Input   : the merged data graph (description + simulator + ontology), described in the header.
+# Output  : one violation per wrong fact; its focus node is a node of the DESCRIPTION, and its
+#           sh:message starts with the given prefix. Nothing wrong -> no violation.
+# Scoring : `pixi run fk-diag` gives each shape its points (OK / NOT OK).
+
 # ---- STUDENT TODO 1: D-H parameters ------------------------------------------------------------
-# Target: soma:Joint (the ontology makes Revolute / Prismatic joints soma:Joints).
-# Flag ($this = the DESCRIBED joint) every joint for which at least one of hw3:dh_a, hw3:dh_d,
-# hw3:dh_alpha differs from the simulator's joint with the same hw3:jointIndex by more than 0.001.
-# sh:message must begin with "DH_MISMATCH:".
+# Target  : soma:Joint (the ontology makes Revolute / Prismatic joints soma:Joints).
+# Process : for each DESCRIBED joint, find the SIMULATOR joint with the same hw3:jointIndex and
+#           compare hw3:dh_a, hw3:dh_d, hw3:dh_alpha.
+# Output  : $this = the described joint, when at least one of the three differs by more than 0.001.
+#           sh:message "DH_MISMATCH: ...".
 
 
 # ---- STUDENT TODO 2: base frame ----------------------------------------------------------------
-# Target: cora:Robot.  Flag ($this = the DESCRIBED robot) when its base frame position
-# (hw3:hasBaseFrame / hw3:hasPositionComponent -> hw3:hasPositionX, Y, Z) differs from the simulator
-# robot's base position in any coordinate by more than 0.001.
-# sh:message must begin with "BASE_MISMATCH:".
+# Target  : cora:Robot.
+# Process : read the described base position (hw3:hasBaseFrame / hw3:hasPositionComponent ->
+#           hw3:hasPositionX, Y, Z) and the simulator robot's, coordinate by coordinate.
+# Output  : $this = the described robot, when any coordinate differs by more than 0.001.
+#           sh:message "BASE_MISMATCH: ...".
 
 
 # ---- STUDENT TODO 3: kinematic chain (internal consistency, no simulator needed) ---------------
-# Target: soma:Joint.  Joint i's parent link must be joint (i-1)'s child link. Flag ($this = the
-# DESCRIBED joint i) for every joint i >= 2 where hw3:hasParentLink differs from the hw3:hasChildLink
-# of the joint with hw3:jointIndex i-1 of the same described robot.
-# sh:message must begin with "CHAIN_BROKEN:".
+# Target  : soma:Joint.
+# Process : joint i's parent link must be joint (i-1)'s child link; look up joint i-1 through
+#           hw3:jointIndex inside the SAME described robot (hw3:hasJoint). Only joints i >= 2.
+# Output  : $this = the described joint i whose hw3:hasParentLink differs from the hw3:hasChildLink
+#           of joint i-1.  sh:message "CHAIN_BROKEN: ...".
 
 
 # ---- STUDENT TODO 4: joint type ----------------------------------------------------------------
-# Target: soma:Joint.  Flag ($this = the DESCRIBED joint) when its rdf:type (soma:RevoluteJoint or
-# soma:PrismaticJoint) differs from the type of the simulator's joint with the same jointIndex.
-# Hint: restrict ?t to those two classes, otherwise rdf:type also matches other classes.
-# sh:message must begin with "TYPE_MISMATCH:".
-
+# Target  : soma:Joint.
+# Process : compare the described joint's type (soma:RevoluteJoint or soma:PrismaticJoint) with the
+#           type of the simulator joint with the same hw3:jointIndex.
+#           Hint: restrict ?t to those two classes, otherwise rdf:type also matches other classes.
+# Output  : $this = the described joint whose type differs.  sh:message "TYPE_MISMATCH: ...".

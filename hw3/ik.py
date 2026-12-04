@@ -72,17 +72,27 @@ def your_ik(robot_id, new_pose : "list | tuple | np.ndarray",
     
     tmp_q = np.asarray([x[0] for x in q_states][2:8]) # current joint angles 6d (You only need to modify this)
         
-    # -------------------------------------------------------------------------------- #
-    # --- TODO: Read the task description                                          --- #
-    # --- Task 2 : Compute Inverse-Kinematic Solver of the robot by yourself.      --- #
-    # ---          Try to implement `your_ik` function WITHOUT using pybullet's IK/FK --- #
-    # ---          (calculateInverseKinematics etc.). (30 points)                     --- #
-    # --- Note : please modify the code in `your_ik` function.                     --- #
-    # -------------------------------------------------------------------------------- #
+    # -------------------------------------------------------------------------------------- #
+    # TODO (Task 2, 30 points): implement the body of `your_ik`, WITHOUT pybullet's IK/FK
+    # (calculateInverseKinematics etc.); your `your_fk` from Task 1 may be used.
+    # Input   : new_pose      target [x, y, z, qx, qy, qz, qw] in the world frame
+    #           base_pos      robot base position (pass it on to your_fk)
+    #           tmp_q         set above: the current 6 joint angles, your initial guess
+    #           joint_limits  set above: 6x2 array of [lower, upper] in rad
+    # Process : repeat up to max_iters times:
+    #           1. pose, J = your_fk(get_ur5_DH_params(), tmp_q, base_pos)
+    #           2. dx = 6D error [position ; orientation] from pose to new_pose
+    #           3. stop when the norm of dx < stop_thresh
+    #           4. dq = pseudo-inverse (or damped least squares) of J applied to dx;
+    #              tmp_q = tmp_q + step_rate * dq
+    #           5. keep tmp_q inside joint_limits
+    # Output  : return list(tmp_q), 6 joint angles in rad. A target counts as solved when the
+    #           7D pose error of the reached pose is at most IK_ERROR_THRESH (0.02).
+    # Check   : python ik.py   (python ik.py --headless on a machine without a display)
+    # -------------------------------------------------------------------------------------- #
     
     #### your code ####
 
-    # TODO: update tmp_q
     # tmp_q = ? # may be more than one line
 
     # hint : 
@@ -97,9 +107,7 @@ def your_ik(robot_id, new_pose : "list | tuple | np.ndarray",
     return list(tmp_q) # 6 DoF
 
 
-# TODO: [for your information]
-# This function is the scoring function, we will use the same code 
-# to score your algorithm using all the testcases
+# NOTE (do not edit): this is the scoring function; the grader runs the same code on all test cases.
 def score_ik(robot, testcase_files : str, visualize : bool=False):
 
     testcase_file_num = len(testcase_files)
@@ -135,8 +143,8 @@ def score_ik(robot, testcase_files : str, visualize : bool=False):
             for jid, qi in zip(robot._joint_name_to_ids.values(), ik_dict['current_joint_poses'][i]):
                 p.resetJointState(robot.robot_id, jid, qi)
 
-            # TODO: check your default arguments of `max_iters` and `stop_thresh` are your best parameters.
-            #       We will only pass default arguments of your `max_iters` and `stop_thresh`.
+            # NOTE: only the DEFAULT `max_iters` and `stop_thresh` of your_ik are used when grading,
+            #       so tune the defaults in the signature of your_ik.
             your_joint_poses = your_ik(robot.robot_id, poses[i], base_pos=robot._base_position) 
             
 

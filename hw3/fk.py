@@ -59,12 +59,21 @@ def your_fk(DH_params : list, q, base_pos) -> tuple:
     A = get_matrix_from_pose(base_pose) # a 4x4 matrix, type should be np.ndarray
     jacobian = np.zeros((6, 6)) # a 6x6 matrix, type should be np.ndarray
 
-    # -------------------------------------------------------------------------------- #
-    # --- TODO: Read the task description                                          --- #
-    # --- Task 1 : Compute Forward-Kinematic and Jacobain of the robot by yourself --- #
-    # ---          Try to implement `your_fk` function without using any pybullet  --- #
-    # ---          API. (20 points: FK and Jacobian, 10 each)                      --- #
-    # -------------------------------------------------------------------------------- #
+    # -------------------------------------------------------------------------------------- #
+    # TODO (Task 1, 20 points: FK 10 + Jacobian 10): implement the body of `your_fk`,
+    # without any pybullet API.
+    # Input   : DH_params  6 dicts {'a', 'd', 'alpha'} (classic D-H; metres / rad)
+    #           q          6 joint angles (rad)
+    #           base_pos   [x, y, z] of the robot base in the world frame
+    # Process : 1. start from A, the 4x4 base transform above
+    #           2. for joint i = 1..6: A = A @ (D-H transform with theta = q[i-1], d, a, alpha);
+    #              keep every joint's origin o_i and z-axis z_i (world frame)
+    #           3. Jacobian column i = [ z_i x (p_end - o_i) ; z_i ]  (revolute joints, p_end = A[:3, 3])
+    # Output  : A         4x4 np.ndarray, end-effector pose in the world frame
+    #           jacobian  6x6 np.ndarray, linear rows on top, angular rows below
+    #           (the code after this block converts A to the 7D pose and returns both)
+    # Check   : python fk.py
+    # -------------------------------------------------------------------------------------- #
     
     #### your code ####
     
@@ -87,9 +96,7 @@ def your_fk(DH_params : list, q, base_pos) -> tuple:
 
     return pose_7d, jacobian
 
-# TODO: [for your information]
-# This function is the scoring function, we will use the same code 
-# to score your algorithm using all the testcases
+# NOTE (do not edit): this is the scoring function; the grader runs the same code on all test cases.
 def score_fk(robot, testcase_files : str, visualize : bool=False):
 
     testcase_file_num = len(testcase_files)

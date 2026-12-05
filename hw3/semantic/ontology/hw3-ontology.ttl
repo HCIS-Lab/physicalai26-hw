@@ -1,0 +1,77 @@
+@prefix hw3:  <http://taica.course/hw3/ontology#> .
+@prefix cora: <http://purl.org/ieee1872-owl/cora-bare#> .
+@prefix soma: <http://www.ease-crc.org/ont/SOMA.owl#> .
+@prefix pos:  <http://purl.org/ieee1872-owl/pos#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<http://taica.course/hw3/ontology> a owl:Ontology ;
+    rdfs:label "TAICA HW3 Robot Description Ontology"@en ;
+    rdfs:comment "Vocabulary for describing the course UR5 as knowledge: structure (links, joints, base frame), kinematic parameters (D-H), joint properties (limits, velocity) and transport locations. Design rule: REUSE existing vocabularies where a term exists (IEEE 1872 CORA for robots, SOMA for joints and poses, IEEE 1872 POS for positions, QUDT for units) and mint hw3: terms only for course-specific concepts."@en ;
+    owl:versionInfo "1.0" .
+
+# --- 0. Local stubs of the reused vocabularies (original IRIs) -------------------
+cora:Robot a owl:Class ; rdfs:label "Robot (IEEE 1872 CORA)"@en .
+soma:Joint a owl:Class ; rdfs:label "Joint (SOMA)"@en .
+soma:RevoluteJoint a owl:Class ; rdfs:subClassOf soma:Joint ; rdfs:label "Revolute Joint (SOMA)"@en .
+soma:PrismaticJoint a owl:Class ; rdfs:subClassOf soma:Joint ; rdfs:label "Prismatic Joint (SOMA)"@en .
+soma:6DPose a owl:Class ; rdfs:subClassOf pos:Pose ; rdfs:label "6D Pose (SOMA)"@en .
+
+# --- 1. Provenance ----------------------------------------------------------------
+hw3:producedBy a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Who produced this knowledge: \"description\" = the given robot description (the artefact under diagnosis), \"simulator\" = grounded from the simulator and course constants (the reference), \"preflight\" = locations of the transport pipeline."@en .
+
+# --- 2. Robot structure -----------------------------------------------------------
+hw3:hasJoint a owl:ObjectProperty ; rdfs:domain cora:Robot ; rdfs:range soma:Joint .
+hw3:hasDoF a owl:DatatypeProperty ; rdfs:domain cora:Robot ; rdfs:range xsd:integer ;
+    rdfs:label "degrees of freedom"@en .
+hw3:hasBaseFrame a owl:ObjectProperty ; rdfs:domain cora:Robot ; rdfs:range soma:6DPose ;
+    rdfs:label "base frame (world coordinates)"@en .
+hw3:hasMaxReach a owl:DatatypeProperty ; rdfs:domain cora:Robot ; rdfs:range xsd:double ;
+    rdfs:label "maximum reach from the shoulder (meters)"@en ;
+    rdfs:comment "Robot workspace constraint: the DECLARED radius around the shoulder joint within which an end-effector target can be solved. It is a property of the robot description, not a parameter of any IK solver."@en .
+hw3:hasTargetFrame a owl:DatatypeProperty ; rdfs:domain cora:Robot ; rdfs:range xsd:string ;
+    rdfs:label "reference frame of the end-effector targets given to IK"@en .
+hw3:jointIndex a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:integer ;
+    rdfs:label "joint index (1-based, base to tool)"@en .
+hw3:hasParentLink a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:string ;
+    rdfs:label "name of the parent link"@en .
+hw3:hasChildLink a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:string ;
+    rdfs:label "name of the child link"@en .
+
+# --- 3. Kinematic parameters (classic D-H, course convention) ----------------------
+hw3:dh_a a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:double ;
+    rdfs:label "link length a (m)"@en .
+hw3:dh_d a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:double ;
+    rdfs:label "link offset d (m)"@en .
+hw3:dh_alpha a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:double ;
+    rdfs:label "link twist alpha (rad)"@en .
+
+# --- 4. Joint properties ------------------------------------------------------------
+hw3:hasJointLowerLimit a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:double ;
+    rdfs:label "joint lower limit (rad)"@en .
+hw3:hasJointUpperLimit a owl:DatatypeProperty ; rdfs:domain soma:Joint ; rdfs:range xsd:double ;
+    rdfs:label "joint upper limit (rad)"@en .
+
+# --- 5. Poses and positions (reused soma:6DPose + pos:Position) ---------------------
+hw3:hasReferenceFrame a owl:DatatypeProperty ; rdfs:domain soma:6DPose ; rdfs:range xsd:string .
+hw3:hasPositionComponent a owl:ObjectProperty ; rdfs:domain soma:6DPose ; rdfs:range pos:Position .
+hw3:hasOrientationComponent a owl:ObjectProperty ; rdfs:domain soma:6DPose .
+hw3:hasPositionX a owl:DatatypeProperty ; rdfs:domain pos:Position ; rdfs:range xsd:double .
+hw3:hasPositionY a owl:DatatypeProperty ; rdfs:domain pos:Position ; rdfs:range xsd:double .
+hw3:hasPositionZ a owl:DatatypeProperty ; rdfs:domain pos:Position ; rdfs:range xsd:double .
+
+# --- 6. Transport locations (Task 3 pre-flight) -------------------------------------
+hw3:TransportLocation a owl:Class ; rdfs:label "pick or drop location of the transport pipeline"@en .
+hw3:episodeIndex a owl:DatatypeProperty ; rdfs:domain hw3:TransportLocation ; rdfs:range xsd:integer .
+hw3:locationRole a owl:DatatypeProperty ; rdfs:domain hw3:TransportLocation ; rdfs:range xsd:string ;
+    rdfs:comment "\"pick\" or \"drop\""@en .
+hw3:hasDistanceToShoulder a owl:DatatypeProperty ; rdfs:domain hw3:TransportLocation ; rdfs:range xsd:double ;
+    rdfs:label "straight-line distance from the shoulder joint (m)"@en .
+hw3:isReachableByRobot a owl:ObjectProperty ; rdfs:domain hw3:TransportLocation ; rdfs:range cora:Robot ;
+    rdfs:label "the robot this location must be reachable by"@en .
+
+# Float literals are always written "..."^^xsd:double (a bare 0.35 in Turtle is xsd:decimal).

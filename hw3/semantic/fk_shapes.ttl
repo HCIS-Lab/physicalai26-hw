@@ -1,0 +1,101 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix hw3:  <http://taica.course/hw3/ontology#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix soma: <http://www.ease-crc.org/ont/SOMA.owl#> .
+@prefix cora: <http://purl.org/ieee1872-owl/cora-bare#> .
+
+# =============================================================================================
+# Task 1 (FK) -- find the mistakes in the GIVEN robot description with SHACL.
+#
+# The data graph = robot_description.ttl  +  output/Grounded.ttl  +  ontology, all merged:
+#   * nodes with hw3:producedBy "description"  -> the given description (may contain mistakes)
+#   * nodes with hw3:producedBy "simulator"    -> what the simulator / course constants say
+#   (the joints of a robot are reached through hw3:hasJoint; the same joint in both graphs has the
+#    same hw3:jointIndex; the base frame is hw3:hasBaseFrame / hw3:hasPositionComponent)
+# Generate the grounded graph with:   python semantic/ground_robot.py
+# Test your shapes with:              pixi run fk-diag
+#
+# SHACL-SPARQL restriction: the sh:select of a constraint must not contain VALUES, MINUS, SERVICE
+# or a sub-select (pySHACL rejects the shape; the runner then shows the reason and only that
+# shape's item is lost). Use FILTER, FILTER NOT EXISTS, UNION and IN instead.
+#
+# Rules: a violation must be reported ONLY for a node of the DESCRIPTION; sh:message must begin
+# with the given prefix; the focus node ($this) is stated in each TODO.
+# =============================================================================================
+hw3:FKPrefixes sh:declare
+    [ sh:prefix "hw3" ;  sh:namespace "http://taica.course/hw3/ontology#"^^xsd:anyURI ] ,
+    [ sh:prefix "soma" ; sh:namespace "http://www.ease-crc.org/ont/SOMA.owl#"^^xsd:anyURI ] ,
+    [ sh:prefix "cora" ; sh:namespace "http://purl.org/ieee1872-owl/cora-bare#"^^xsd:anyURI ] .
+
+# ---- WORKED EXAMPLE (SHACL-SPARQL): description vs simulator, one number -----------------------
+# Flags a described joint whose child link name differs from the simulator's joint with the same index.
+# (Nothing is wrong here, so it flags nothing -- read it, then reuse the same pattern.)
+hw3:ChildLinkExampleShape a sh:NodeShape ;
+    sh:targetClass soma:Joint ;
+    sh:sparql [
+        sh:message "EXAMPLE_CHILD_LINK: the described child link differs from the simulator" ;
+        sh:prefixes hw3:FKPrefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hw3:jointIndex ?i ; hw3:hasChildLink ?c .
+                ?r hw3:hasJoint $this ; hw3:producedBy "description" .
+                ?o hw3:jointIndex ?i ; hw3:hasChildLink ?sc .
+                ?sr hw3:hasJoint ?o ; hw3:producedBy "simulator" .
+                FILTER (?c != ?sc)
+            }
+        """ ;
+    ] .
+
+# ---- WORKED EXAMPLE (SHACL-core): internal consistency, no simulator needed --------------------
+hw3:DoFExampleShape a sh:NodeShape ;
+    sh:targetClass cora:Robot ;
+    sh:property [
+        sh:path hw3:hasJoint ;
+        sh:minCount 6 ; sh:maxCount 6 ;
+        sh:message "EXAMPLE_DOF: a 6-DoF arm must list exactly six joints" ;
+    ] .
+
+# Each TODO below is one SHACL-SPARQL shape (sh:sparql / sh:select returning $this) or SHACL-core shape.
+# Input   : the merged data graph (description + simulator + ontology), described in the header.
+# Files   : semantic/robot_description.ttl  the DESCRIPTION (nodes with hw3:producedBy "description")
+#           semantic/output/Grounded.ttl     the SIMULATOR facts (hw3:producedBy "simulator"); created by
+#                                            `pixi run python semantic/ground_robot.py`, also by fk-diag / ik-diag
+#           semantic/ontology/hw3-ontology.ttl  the classes and properties you may use
+# Output  : one violation per wrong fact; its focus node is a node of the DESCRIPTION, and its
+#           sh:message starts with the given prefix. Nothing wrong -> no violation.
+# Scoring : `pixi run fk-diag` gives each shape its points (OK / NOT OK).
+
+# ---- STUDENT TODO 1: D-H parameters ------------------------------------------------------------
+# Target  : soma:Joint (the ontology makes Revolute / Prismatic joints soma:Joints).
+# Compare : description joint vs simulator joint (description: robot_description.ttl, simulator: Grounded.ttl).
+# Process : for each DESCRIBED joint, find the SIMULATOR joint with the same hw3:jointIndex and
+#           compare hw3:dh_a, hw3:dh_d, hw3:dh_alpha.
+# Output  : $this = the described joint, when at least one of the three differs by more than 0.001.
+#           sh:message "DH_MISMATCH: ...".
+
+
+# ---- STUDENT TODO 2: base frame ----------------------------------------------------------------
+# Target  : cora:Robot.
+# Compare : the base position in robot_description.ttl vs in Grounded.ttl.
+# Process : read the described base position (hw3:hasBaseFrame / hw3:hasPositionComponent ->
+#           hw3:hasPositionX, Y, Z) and the simulator robot's, coordinate by coordinate.
+# Output  : $this = the described robot, when any coordinate differs by more than 0.001.
+#           sh:message "BASE_MISMATCH: ...".
+
+
+# ---- STUDENT TODO 3: kinematic chain (internal consistency, no simulator needed) ---------------
+# Target  : soma:Joint.
+# Compare : robot_description.ttl only (Grounded.ttl is not needed).
+# Process : joint i's parent link must be joint (i-1)'s child link; look up joint i-1 through
+#           hw3:jointIndex inside the SAME described robot (hw3:hasJoint). Only joints i >= 2.
+# Output  : $this = the described joint i whose hw3:hasParentLink differs from the hw3:hasChildLink
+#           of joint i-1.  sh:message "CHAIN_BROKEN: ...".
+
+
+# ---- STUDENT TODO 4: joint type ----------------------------------------------------------------
+# Target  : soma:Joint.
+# Compare : joint type in robot_description.ttl vs in Grounded.ttl.
+# Process : compare the described joint's type (soma:RevoluteJoint or soma:PrismaticJoint) with the
+#           type of the simulator joint with the same hw3:jointIndex.
+#           Hint: restrict ?t to those two classes, otherwise rdf:type also matches other classes.
+# Output  : $this = the described joint whose type differs.  sh:message "TYPE_MISMATCH: ...".
